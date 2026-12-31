@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Voice Generator</title>
+
+<style>
+*{
+ box-sizing:border-box;
+}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#080c1d,#172554);
+ color:white;
+ min-height:100vh;
+ display:flex;
+ justify-content:center;
+ padding:20px;
+}
+.container{
+ width:100%;
+ max-width:500px;
+}
+header{
+ text-align:center;
+ margin:30px 0;
+}
+h1{
+ font-size:30px;
+ margin-bottom:8px;
+}
+.subtitle{
+ color:#b8c4e0;
+ font-size:14px;
+}
+.card{
+ background:#151d35;
+ padding:20px;
+ border-radius:20px;
+ border:1px solid #334155;
+ box-shadow:0 10px 35px #0005;
+}
+label{
+ display:block;
+ margin:16px 0 8px;
+ font-size:14px;
+ font-weight:bold;
+}
+textarea,select{
+ width:100%;
+ background:#0b1225;
+ color:white;
+ border:1px solid #475569;
+ border-radius:12px;
+ padding:14px;
+ font-size:15px;
+ outline:none;
+}
+textarea{
+ height:190px;
+ resize:vertical;
+ line-height:1.6;
+}
+textarea:focus,select:focus{
+ border-color:#8b5cf6;
+}
+.counter{
+ text-align:right;
+ color:#94a3b8;
+ font-size:12px;
+ margin-top:6px;
+}
+button,.download{
+ display:block;
+ width:100%;
+ border:none;
+ border-radius:12px;
+ padding:15px;
+ margin-top:20px;
+ font-size:16px;
+ font-weight:bold;
+ text-align:center;
+ cursor:pointer;
+}
+button{
+ background:linear-gradient(90deg,#7c3aed,#2563eb);
+ color:white;
+}
+button:disabled{
+ opacity:.6;
+}
+.download{
+ background:#16a34a;
+ color:white;
+ text-decoration:none;
+}
+.status{
+ margin-top:15px;
+ font-size:14px;
+ color:#cbd5e1;
+ line-height:1.5;
+}
+audio{
+ width:100%;
+ margin-top:15px;
+}
+.hidden{
+ display:none;
+}
+footer{
+ text-align:center;
+ color:#94a3b8;
+ font-size:12px;
+ margin:25px 0;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+<h1>🎙️ AI Voice Generator</h1>
+<div class="subtitle">अपने शब्दों को आवाज़ में बदलें</div>
+</header>
+
+<div class="card">
+
+<label>अपनी स्क्रिप्ट लिखें</label>
+<textarea id="text" maxlength="3000"
+placeholder="यहाँ अपनी हिंदी या अंग्रेज़ी स्क्रिप्ट लिखें..."
+oninput="countText()"></textarea>
+
+<div class="counter" id="counter">0 / 3000</div>
+
+<label>आवाज़ चुनें</label>
+<select id="voice">
+<option value="hi-IN-MadhurNeural">हिंदी पुरुष आवाज़</option>
+<option value="hi-IN-SwaraNeural">हिंदी महिला आवाज़</option>
+<option value="en-IN-PrabhatNeural">English Male</option>
+<option value="en-IN-NeerjaNeural">English Female</option>
+</select>
+
+<label>आवाज़ का Pitch</label>
+<select id="pitch">
+<option value="+0Hz">Normal</option>
+<option value="-12Hz">Heavy</option>
+<option value="-25Hz">Deep</option>
+<option value="+15Hz">Thin</option>
+</select>
+
+<button id="generate" onclick="generateVoice()">
+✨ Generate Voice
+</button>
+
+<div class="status" id="status"></div>
+
+<audio id="audio" controls class="hidden"></audio>
+
+<a id="download" class="download hidden"
+download="ai-voice.mp3">
+⬇️ Download MP3
+</a>
+
+</div>
+
+<footer>AI Voice Studio</footer>
+</div>
+
+<script>
+const API_URL =
+"https://samnan-main-reels-audio-create.onrender.com";
+
+let audioURL=null;
+
+function countText(){
+ const text=document.getElementById("text").value;
+ document.getElementById("counter").innerText=
+ text.length+" / 3000";
+}
+
+async function generateVoice(){
+
+ const text=document.getElementById("text").value.trim();
+ const voice=document.getElementById("voice").value;
+ const pitch=document.getElementById("pitch").value;
+
+ const button=document.getElementById("generate");
+ const status=document.getElementById("status");
+ const audio=document.getElementById("audio");
+ const download=document.getElementById("download");
+
+ if(!text){
+  status.innerText="पहले अपनी स्क्रिप्ट लिखें।";
+  return;
+ }
+
+ if(audioURL){
+  URL.revokeObjectURL(audioURL);
+ }
+
+ audio.classList.add("hidden");
+ download.classList.add("hidden");
+
+ button.disabled=true;
+ button.innerText="आवाज़ बन रही है...";
+ status.innerText="थोड़ा इंतजार करें।";
+
+ try{
+
+ const response=await fetch(API_URL+"/voice",{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json"
+  },
+  body:JSON.stringify({
+   text:text,
+   voice:voice,
+   pitch:pitch
+  })
+ });
+
+ if(!response.ok){
+  const data=await response.json().catch(()=>({}));
+  throw new Error(
+   data.detail||"Voice Service उपलब्ध नहीं है।"
+  );
+ }
+
+ const blob=await response.blob();
+
+ if(blob.size===0){
+  throw new Error("खाली ऑडियो प्राप्त हुआ।");
+ }
+
+ audioURL=URL.createObjectURL(blob);
+
+ audio.src=audioURL;
+ download.href=audioURL;
+
+ audio.classList.remove("hidden");
+ download.classList.remove("hidden");
+
+ status.innerText="आवाज़ तैयार है!";
+
+ }catch(error){
+  status.innerText=
+  "आवाज़ बनाने में समस्या: "+error.message;
+ }finally{
+  button.disabled=false;
+  button.innerText="✨ Generate Voice";
+ }
+}
+</script>
+</body>
+</html>
